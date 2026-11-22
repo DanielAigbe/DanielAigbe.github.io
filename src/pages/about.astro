@@ -4,8 +4,9 @@ import Base from '../layouts/Base.astro';
 const path = [
   ['2020', 'Graphic and logo design'],
   ['2022', 'UI/UX and product design'],
-  ['2026', 'Frontend developer, Union Systems Limited'],
-  ['NOW', 'Fintech frontend by day, freelance product design alongside'],
+  ['2025', 'Software developer intern, Union Systems Limited'],
+  ['2026', 'Software developer, Union Systems Limited'],
+  ['NOW', 'Enterprise banking interfaces by day, freelance product design alongside'],
 ];
 const toolkit = [
   ['Design', ['Figma', 'Tokens Studio', 'Adobe Illustrator', 'Framer']],
@@ -27,7 +28,7 @@ const toolkit = [
     <section class="reveal">
       <h2><span>01</span>The short version</h2>
       <div>
-        <p>I started in graphic and logo design in 2020 and moved into UI/UX and product design in 2022. Today I'm a frontend developer at Union Systems Limited, where I work on Egora, an enterprise fintech platform.</p>
+        <p>I started in graphic and logo design in 2020 and moved into UI/UX and product design in 2022. Today I'm a software developer at Union Systems Limited, a trade finance and treasury software company, where I design and build interfaces for enterprise banking applications.</p>
         <p>Alongside that I take on freelance design work. Clients include PawsBook, Odara Health, Vicelle and others.</p>
       </div>
     </section>
@@ -56,7 +57,10 @@ const toolkit = [
 
   <section class="cta reveal">
     <h2>Let's work<br />together<span class="red">.</span></h2>
-    <a class="btn" href="/contact/">Start a project</a>
+    <div class="cta-actions">
+      <a class="btn" href="/contact/">Start a project</a>
+      <a class="btn-line" href="/Aigbe_Daniel_Resume.pdf" download>Download resume</a>
+    </div>
   </section>
 </Base>
 
@@ -80,6 +84,7 @@ const toolkit = [
   .tools div { display: flex; flex-direction: column; gap: 6px; font-size: 18px; }
   .tools .k { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.15em; color: var(--stone); text-transform: uppercase; margin-bottom: 6px; }
   .cta { display: flex; grid-template-columns: none; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 32px; padding: 140px var(--gutter); }
+  .cta-actions { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
   .cta h2 { font-weight: 700; font-size: clamp(34px, 4.4vw, 64px); line-height: 1.05; }
   @media (max-width: 820px) {
     .head { grid-template-columns: 1fr; row-gap: 40px; padding: 56px var(--gutter) 80px; }
