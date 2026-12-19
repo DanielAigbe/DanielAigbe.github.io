@@ -5,7 +5,7 @@ import Nav from '../components/Nav.astro';
 import Cover from '../components/Cover.astro';
 import SplineScene from '../components/SplineScene.jsx';
 
-const projects = (await getCollection('work', (p) => p.data.featured)).sort((a, b) => a.data.order - b.data.order);
+const projects = (await getCollection('work', (p) => p.data.featured && !p.data.hidden)).sort((a, b) => a.data.order - b.data.order);
 const pad = (n: number) => String(n).padStart(2, '0');
 
 const services = [

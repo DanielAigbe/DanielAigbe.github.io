@@ -2,6 +2,7 @@
 title: Isarda
 order: 4
 featured: true
+hidden: true
 summary: A logistics and ride app for Lagos. Customers book deliveries, rides and drone drops; riders take jobs; logistics companies run their fleets from a web dashboard.
 intro: Isarda connects people who need something moved with the logistics companies and riders who move it. I designed the whole product, from the customer app to the rider app and the dashboards behind them.
 tags: [Mobile app, Web dashboard, Product design]

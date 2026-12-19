@@ -27,6 +27,7 @@ const work = defineCollection({
       poster: z.string().optional(),
     }),
     draft: z.boolean().default(false), // true = card only, no case study page yet
+    hidden: z.boolean().default(false), // true = not shown anywhere on the site
   }),
 });
 

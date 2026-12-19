@@ -4,7 +4,7 @@ import Base from '../../layouts/Base.astro';
 import Cover from '../../components/Cover.astro';
 
 export async function getStaticPaths() {
-  const all = (await getCollection('work', (p) => !p.data.draft)).sort((a, b) => a.data.order - b.data.order);
+  const all = (await getCollection('work', (p) => !p.data.draft && !p.data.hidden)).sort((a, b) => a.data.order - b.data.order);
   return all.map((entry, i) => ({
     params: { slug: entry.id },
     props: { entry, index: i + 1, next: all[(i + 1) % all.length] },
