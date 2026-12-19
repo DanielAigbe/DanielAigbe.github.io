@@ -1,6 +1,6 @@
 ---
 title: e-Flames & Flavours
-order: 4
+order: 6
 featured: true
 summary: Brand identity for a Nigerian restaurant built around fire-cooked food. Logo system, colour palette, custom lettering, image guidelines and menu designs, in one brand guide.
 intro: A full brand identity for a contemporary Nigerian restaurant that celebrates fire-cooked food, bold flavour and warm hospitality.

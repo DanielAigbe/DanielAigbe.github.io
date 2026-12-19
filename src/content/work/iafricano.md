@@ -10,9 +10,10 @@ client: iAfricano
 year: "2026"
 tools: Figma, Tokens Studio, HTML/CSS
 cover:
-  kind: image
-  image: /images/iafricano-cover.webp
-  alt: iAfricano app shown on an iPhone resting on a rock
+  kind: video
+  video: /videos/iafricano
+  poster: /videos/iafricano-poster.jpg
+  alt: Three iAfricano screens, Explore, Home and a profile, fanning out
 ---
 
 ## The challenge

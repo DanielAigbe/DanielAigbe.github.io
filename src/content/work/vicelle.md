@@ -1,6 +1,6 @@
 ---
 title: Vicelle Clothing
-order: 5
+order: 7
 summary: Brand identity for a Nigerian clothing label. Wordmark with a turquoise V, colour palette, typography, a slash pattern and packaging mockups, in one brand guide.
 intro: A brand identity for Vicelle Clothing, a fashion label with a clean, minimal look rooted in a modern African identity.
 tags: [Brand identity, Logo design, Brand guide]

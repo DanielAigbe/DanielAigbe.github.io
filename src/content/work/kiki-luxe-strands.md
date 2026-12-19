@@ -1,6 +1,6 @@
 ---
 title: Kiki Luxe Strands
-order: 6
+order: 8
 summary: Logo redesign and brand identity for a luxury hair and wig brand. A Kk monogram with a strand of hair running through it, a warm brown palette, a ringlet pattern and packaging mockups.
 intro: A new logo and brand identity for Kiki Luxe Strands, a hair and wig brand whose promise is in its tagline, Luxury for every strand.
 tags: [Brand identity, Logo design, Packaging]
