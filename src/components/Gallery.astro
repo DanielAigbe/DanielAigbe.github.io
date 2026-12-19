@@ -80,7 +80,10 @@ const items = gallery
     const media = (it: Item, big = false) => it.kind === 'clip'
       ? `<video muted loop playsinline ${big ? `autoplay preload="auto" width="${it.w}" height="${it.h}"` : 'preload="none"'} poster="${it.src}-poster.jpg"><source src="${it.src}.webm" type="video/webm"><source src="${it.src}.mp4" type="video/mp4"></video>`
       : `<img src="${it.src}" alt="${esc(it.title)}, ${KIND[it.kind].toLowerCase()}" ${big ? `width="${it.w}" height="${it.h}"` : 'loading="lazy" decoding="async"'} draggable="false">`;
-    const tile = (it: Item) => `<button class="tile" data-i="${items.indexOf(it)}" style="aspect-ratio:${it.w}/${it.h}" aria-label="${esc(it.title)}: ${KIND[it.kind]}">${media(it)}<span class="cap">${esc(it.title)}</span>${it.kind === 'clip' ? '<span class="tag">3D</span>' : ''}</button>`;
+    // Pinterest-style sizing: every tile takes one of three set shapes, so sizes stay consistent.
+    // The whole piece is shown when it's enlarged.
+    const shape = (it: Item) => { const r = it.w / it.h; return r > 1.25 ? 'wide' : r > 0.85 ? 'square' : 'tall'; };
+    const tile = (it: Item) => `<button class="tile ${shape(it)}" data-i="${items.indexOf(it)}" aria-label="${esc(it.title)}: ${KIND[it.kind]}">${media(it)}<span class="cap">${esc(it.title)}</span>${it.kind === 'clip' ? '<span class="tag">3D</span>' : ''}</button>`;
 
     const build = () => {
       const n = innerWidth < 640 ? 5 : innerWidth < 1100 ? 6 : 7;
@@ -221,7 +224,12 @@ const items = gallery
   }
   .wall :global(.tile:hover) { transform: translateZ(30px); }
   .wall :global(.tile:focus-visible) { outline: 2px solid var(--crimson); outline-offset: 3px; }
+  .wall :global(.tile.wide) { aspect-ratio: 16 / 10; }
+  .wall :global(.tile.square) { aspect-ratio: 1 / 1; }
+  .wall :global(.tile.tall) { aspect-ratio: 3 / 4; }
   .wall :global(.tile img), .wall :global(.tile video) { display: block; width: 100%; height: 100%; object-fit: cover; }
+  /* Phone screens: show the top of the screen */
+  .wall :global(.tile.tall img) { object-position: top; }
   .wall :global(.cap) {
     position: absolute; left: 10px; bottom: 10px; padding: 5px 10px; border-radius: 999px;
     background: rgba(7, 7, 7, 0.8); color: var(--washi); font-size: 13px; white-space: nowrap;
