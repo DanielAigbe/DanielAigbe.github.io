@@ -24,11 +24,21 @@ const items = gallery
     <div class="gate" data-gate>
       <svg class="g-top" viewBox="0 0 1000 140" preserveAspectRatio="none" aria-hidden="true">
         <defs>
-          <linearGradient id="g-red" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a3212b" /><stop offset="1" stop-color="#5e1016" /></linearGradient>
+          <linearGradient id="g-red" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a3212b" /><stop offset="0.5" stop-color="#8a1a22" /><stop offset="1" stop-color="#5e1016" /></linearGradient>
+          <!-- Wood grain: long streaks along the beam, darkened into the paint -->
+          <filter id="g-wood" x="0" y="0" width="100%" height="100%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.006 0.22" numOctaves="4" seed="7" result="n" />
+            <feColorMatrix in="n" type="matrix" values="0 0 0 0 0.18  0 0 0 0 0.02  0 0 0 0 0.03  0 0 0 -2 1.2" result="grain" />
+            <feComposite in="grain" in2="SourceGraphic" operator="in" result="g" />
+            <feBlend in="SourceGraphic" in2="g" mode="multiply" />
+          </filter>
         </defs>
-        <path class="g-kasagi" d="M0 0 Q500 48 1000 0 L984 34 Q500 72 16 34 Z" fill="#1a0b0c" />
-        <path d="M30 33 Q500 71 970 33 L962 58 Q500 92 38 58 Z" fill="url(#g-red)" />
-        <rect x="46" y="96" width="908" height="20" rx="2" fill="url(#g-red)" />
+        <path class="g-kasagi" d="M0 0 Q500 48 1000 0 L984 34 Q500 72 16 34 Z" fill="#2e1713" filter="url(#g-wood)" />
+        <path d="M0 0 Q500 48 1000 0" fill="none" stroke="#6b4337" stroke-opacity="0.6" stroke-width="1.2" vector-effect="non-scaling-stroke" />
+        <path d="M30 33 Q500 71 970 33 L962 58 Q500 92 38 58 Z" fill="url(#g-red)" filter="url(#g-wood)" />
+        <path d="M30 33 Q500 71 970 33" fill="none" stroke="#c2434b" stroke-opacity="0.5" stroke-width="1.5" vector-effect="non-scaling-stroke" />
+        <rect x="46" y="96" width="908" height="20" rx="2" fill="url(#g-red)" filter="url(#g-wood)" />
+        <line x1="48" y1="97" x2="952" y2="97" stroke="#c2434b" stroke-opacity="0.45" stroke-width="1.2" vector-effect="non-scaling-stroke" />
       </svg>
       <span class="g-plaque" aria-hidden="true">UI</span>
       <i class="g-pillar l" aria-hidden="true"></i>
@@ -233,17 +243,25 @@ const items = gallery
   .g-plaque {
     position: absolute; left: 50%; top: calc(var(--gh) * 0.36); height: calc(var(--gh) * 0.36); padding: 0 0.5em;
     transform: translateX(-50%); display: grid; place-items: center;
-    background: #1a0b0c; border: 2px solid #a3212b; color: var(--washi);
+    background: linear-gradient(rgba(255, 255, 255, 0.05), transparent), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='480'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.28 0.006' numOctaves='4' seed='11'/%3E%3CfeColorMatrix values='0 0 0 0 0.1 0 0 0 0 0.02 0 0 0 0 0.02 0 0 0 1.7 -0.55'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E") 0 0 / 100% 240px, #1d0c0d; border: 2px solid #8f1d25; color: var(--washi);
+    box-shadow: inset 0 0 6px rgba(0, 0, 0, 0.8);
     font-family: var(--font-display); font-weight: 700; font-size: calc(var(--gh) * 0.17); letter-spacing: 0.04em;
   }
   .g-pillar {
     position: absolute; top: calc(var(--gh) * 0.3); bottom: -18px; width: var(--pw);
-    background: linear-gradient(90deg, #5e1016, #a3212b 45%, #6d121a);
-    box-shadow: 0 0 30px rgba(0, 0, 0, 0.5);
+    /* Lacquered wood: grain streaks, a soft sheen down one side, worn darker edges, darker near the ground */
+    background:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='480'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.28 0.006' numOctaves='4' seed='11'/%3E%3CfeColorMatrix values='0 0 0 0 0.1 0 0 0 0 0.02 0 0 0 0 0.02 0 0 0 1.7 -0.55'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E") 0 0 / 100% 480px repeat-y,
+      linear-gradient(transparent 70%, rgba(20, 4, 6, 0.45)),
+      linear-gradient(90deg, rgba(0, 0, 0, 0.45), transparent 18%, rgba(255, 170, 160, 0.16) 38%, transparent 55%, transparent 80%, rgba(0, 0, 0, 0.5)),
+      linear-gradient(90deg, #6d141b, #9e1f29 45%, #741219);
+    box-shadow: 0 0 30px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(0, 0, 0, 0.25);
   }
   .g-pillar.l { left: 0; }
   .g-pillar.r { right: 0; }
-  .g-pillar::after { content: ''; position: absolute; left: -3px; right: -3px; bottom: 0; height: 18px; background: #1a0b0c; }
+  .g-pillar::after { content: ''; position: absolute; left: -3px; right: -3px; bottom: 0; height: 18px; background: linear-gradient(90deg, #0d0606, #2a1414 40%, #0d0606); border-top: 1px solid rgba(255, 255, 255, 0.06); }
+  /* A band of black lacquer near the top of each pillar, like the logo's gate */
+  .g-pillar::before { content: ''; position: absolute; left: 0; right: 0; top: 14%; height: 6px; background: rgba(10, 3, 4, 0.55); }
   .g-in { position: relative; }
   .g-in :global(img), .g-in :global(video) {
     display: block; width: auto; height: auto; max-width: min(100%, 74vw);
