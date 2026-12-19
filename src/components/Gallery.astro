@@ -1,0 +1,205 @@
+---
+// Home page gallery: a wall of work tilted in 3D. Columns drift up and down,
+// the wall tilts a little with the mouse, and clicking a piece enlarges it
+// with a link to its case study. The order is shuffled on every visit.
+// The pieces are listed in src/data/gallery.ts.
+import { getCollection } from 'astro:content';
+import { gallery } from '../data/gallery';
+
+const work = await getCollection('work', (p) => !p.data.hidden && !p.data.draft);
+const titles = Object.fromEntries(work.map((p) => [p.id, p.data.title]));
+const items = gallery
+  .filter((g) => titles[g.project])
+  .map((g) => ({ ...g, title: titles[g.project] }));
+---
+<div class="gallery" data-gallery>
+  <div class="wall" data-wall></div>
+  <noscript><p class="nojs">Turn on JavaScript to browse the gallery, or <a href="/work/">see all projects</a>.</p></noscript>
+</div>
+
+<div class="lb" data-lb role="dialog" aria-modal="true" aria-label="Enlarged work" hidden>
+  <button class="lb-x" data-lb-close aria-label="Close">✕</button>
+  <div class="lb-media" data-lb-media></div>
+  <div class="lb-bar">
+    <h3 data-lb-title></h3>
+    <span class="lb-kind" data-lb-kind></span>
+    <span class="lb-sp"></span>
+    <button data-lb-prev aria-label="Previous piece">←</button>
+    <button data-lb-next aria-label="Next piece">→</button>
+    <a class="btn" data-lb-link href="/work/">View case study</a>
+  </div>
+</div>
+
+<script type="application/json" data-gallery-items set:html={JSON.stringify(items)} />
+
+<script>
+  type Item = { project: string; kind: string; src: string; w: number; h: number; title: string };
+  const KIND: Record<string, string> = { web: 'Website page', app: 'App screen', brand: 'Brand work', clip: '3D mockup' };
+  const root = document.querySelector<HTMLElement>('[data-gallery]');
+  const wall = document.querySelector<HTMLElement>('[data-wall]');
+  const raw = document.querySelector('[data-gallery-items]');
+  if (root && wall && raw) {
+    const items: Item[] = JSON.parse(raw.textContent || '[]');
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+    const shuffle = <T,>(a: T[]) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+    // Shuffle, then space the clips out so two videos never sit together.
+    const mix = () => {
+      const still = shuffle(items.filter((i) => i.kind !== 'clip'));
+      const clips = shuffle(items.filter((i) => i.kind === 'clip'));
+      const step = Math.floor(still.length / Math.max(1, clips.length));
+      clips.forEach((c, n) => still.splice(n * (step + 1) + (step >> 1), 0, c));
+      return still;
+    };
+    const media = (it: Item, big = false) => it.kind === 'clip'
+      ? `<video muted loop playsinline ${big ? 'autoplay preload="auto"' : 'preload="none"'} poster="${it.src}-poster.jpg"><source src="${it.src}.webm" type="video/webm"><source src="${it.src}.mp4" type="video/mp4"></video>`
+      : `<img src="${it.src}" alt="${esc(it.title)}, ${KIND[it.kind].toLowerCase()}" ${big ? '' : 'loading="lazy" decoding="async"'} draggable="false">`;
+    const tile = (it: Item) => `<button class="tile" data-i="${items.indexOf(it)}" style="aspect-ratio:${it.w}/${it.h}" aria-label="${esc(it.title)}: ${KIND[it.kind]}">${media(it)}<span class="cap">${esc(it.title)}</span>${it.kind === 'clip' ? '<span class="tag">3D</span>' : ''}</button>`;
+
+    const build = () => {
+      const n = innerWidth < 640 ? 5 : innerWidth < 1100 ? 6 : 7;
+      const cols: Item[][] = Array.from({ length: n }, () => []);
+      mix().forEach((it, i) => cols[i % n].push(it));
+      // Each column holds its pieces twice so the drift loops without a seam.
+      wall.innerHTML = cols.map((c, i) => `<div class="col${i % 2 ? ' down' : ''}"><div class="track" style="--d:${90 + i * 7}s">${c.map((x) => tile(x)).join('').repeat(2)}</div></div>`).join('');
+      // Only play clips while they're on screen.
+      const io = new IntersectionObserver((es) => es.forEach((e) => { const v = e.target as HTMLVideoElement; e.isIntersecting ? v.play().catch(() => {}) : v.pause(); }), { rootMargin: '200px' });
+      wall.querySelectorAll('video').forEach((v) => io.observe(v));
+    };
+    build();
+
+    // Tilt with the mouse (desktop only).
+    let rx = 0, rz = 0;
+    const setTilt = () => wall.style.setProperty('--tilt', `rotateX(${rx}deg) rotateZ(${rz}deg)`);
+    if (!reduce && matchMedia('(pointer: fine)').matches) {
+      root.addEventListener('pointermove', (e) => {
+        const r = root.getBoundingClientRect();
+        rx = -((e.clientY - r.top) / r.height - 0.5) * 14;
+        rz = ((e.clientX - r.left) / r.width - 0.5) * 14;
+        setTilt();
+      });
+      root.addEventListener('pointerleave', () => { rx = rz = 0; setTilt(); });
+    }
+
+    // Lightbox
+    const lb = document.querySelector<HTMLElement>('[data-lb]')!;
+    const lbMedia = lb.querySelector<HTMLElement>('[data-lb-media]')!;
+    let cur = 0, opener: HTMLElement | null = null;
+    const open = (i: number) => {
+      cur = (i + items.length) % items.length;
+      const it = items[cur];
+      opener ||= document.activeElement as HTMLElement;
+      lbMedia.innerHTML = media(it, true);
+      lb.querySelector('[data-lb-title]')!.textContent = it.title;
+      lb.querySelector('[data-lb-kind]')!.textContent = KIND[it.kind];
+      (lb.querySelector('[data-lb-link]') as HTMLAnchorElement).href = `/work/${it.project}/`;
+      lb.hidden = false;
+      document.documentElement.style.overflow = 'hidden';
+      lb.querySelector<HTMLElement>('[data-lb-close]')!.focus();
+    };
+    const close = () => {
+      lb.hidden = true; lbMedia.innerHTML = '';
+      document.documentElement.style.overflow = '';
+      opener?.focus({ preventScroll: true }); opener = null;
+    };
+    wall.addEventListener('click', (e) => { const t = (e.target as HTMLElement).closest<HTMLElement>('.tile'); if (t) open(+t.dataset.i!); });
+    lb.querySelector('[data-lb-close]')!.addEventListener('click', close);
+    lb.querySelector('[data-lb-prev]')!.addEventListener('click', () => open(cur - 1));
+    lb.querySelector('[data-lb-next]')!.addEventListener('click', () => open(cur + 1));
+    lb.addEventListener('click', (e) => { if (e.target === lb || e.target === lbMedia) close(); });
+    addEventListener('keydown', (e) => {
+      if (lb.hidden) return;
+      if (e.key === 'Escape') close();
+      if (e.key === 'ArrowRight') open(cur + 1);
+      if (e.key === 'ArrowLeft') open(cur - 1);
+    });
+
+    let lastW = innerWidth, rt = 0;
+    addEventListener('resize', () => { if (Math.abs(innerWidth - lastW) < 80) return; lastW = innerWidth; clearTimeout(rt); rt = window.setTimeout(build, 250); });
+  }
+</script>
+
+<style>
+  .gallery {
+    position: relative;
+    height: clamp(560px, 92vh, 1000px);
+    overflow: hidden;
+    perspective: 1600px;
+  }
+  /* Soft fade at the edges so the wall melts into the page (a mask, so the red glows behind still show) */
+  .gallery {
+    -webkit-mask: linear-gradient(transparent, #000 16%, #000 84%, transparent), linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+    -webkit-mask-composite: source-in;
+    mask: linear-gradient(transparent, #000 16%, #000 84%, transparent), linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+    mask-composite: intersect;
+  }
+  .wall {
+    --tilt: rotateX(0deg) rotateZ(0deg);
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 190%;
+    height: 230%;
+    display: flex;
+    gap: 18px;
+    transform: translate(-50%, -42%) rotateX(48deg) rotateZ(-28deg) var(--tilt);
+    transform-style: preserve-3d;
+    transition: transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  .wall :global(.col) { flex: 1; min-width: 0; }
+  .wall :global(.track) { display: flex; flex-direction: column; gap: 18px; animation: g-up var(--d) linear infinite; will-change: transform; }
+  .wall :global(.col.down .track) { animation-name: g-down; }
+  .gallery:hover .wall :global(.track) { animation-play-state: paused; }
+  @keyframes g-up { to { transform: translateY(calc(-50% - 9px)); } }
+  @keyframes g-down { from { transform: translateY(calc(-50% - 9px)); } to { transform: none; } }
+
+  .wall :global(.tile) {
+    position: relative;
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: 10px;
+    overflow: hidden;
+    background: var(--surface);
+    cursor: zoom-in;
+    box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.8);
+    transition: transform 0.3s ease;
+  }
+  .wall :global(.tile:hover) { transform: translateZ(30px); }
+  .wall :global(.tile:focus-visible) { outline: 2px solid var(--crimson); outline-offset: 3px; }
+  .wall :global(.tile img), .wall :global(.tile video) { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .wall :global(.cap) {
+    position: absolute; left: 10px; bottom: 10px; padding: 5px 10px; border-radius: 999px;
+    background: rgba(7, 7, 7, 0.8); color: var(--washi); font-size: 13px; white-space: nowrap;
+    opacity: 0; transform: translateY(4px); transition: 0.2s; pointer-events: none;
+  }
+  .wall :global(.tile:hover .cap), .wall :global(.tile:focus-visible .cap) { opacity: 1; transform: none; }
+  .wall :global(.tag) { position: absolute; top: 10px; right: 10px; padding: 3px 9px; border-radius: 999px; background: var(--crimson); color: #fff; font-size: 12px; }
+  .nojs { position: relative; z-index: 1; padding: 40px var(--gutter); }
+
+  /* Lightbox */
+  .lb { position: fixed; inset: 0; z-index: 1000; background: rgba(5, 5, 5, 0.95); display: grid; grid-template-rows: 1fr auto; gap: 16px; padding: 24px; animation: lb-in 0.25s; }
+  .lb[hidden] { display: none; }
+  @keyframes lb-in { from { opacity: 0; } }
+  .lb-media { display: grid; place-items: center; min-height: 0; }
+  .lb-media :global(img), .lb-media :global(video) { max-width: 100%; max-height: calc(100vh - 150px); border-radius: 8px; object-fit: contain; animation: lb-pop 0.35s cubic-bezier(0.2, 0.7, 0.2, 1); }
+  @keyframes lb-pop { from { opacity: 0; transform: scale(0.95); } }
+  .lb-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; width: 100%; max-width: 1240px; margin: 0 auto; }
+  .lb-bar h3 { font-family: var(--font-display); font-weight: 700; font-size: clamp(18px, 2.4vw, 26px); }
+  .lb-kind { color: var(--stone); font-size: 14px; }
+  .lb-sp { flex: 1; }
+  .lb button { min-width: 44px; min-height: 44px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--washi); cursor: pointer; font: inherit; }
+  .lb-x { position: absolute; top: 16px; right: 16px; }
+  .lb :focus-visible { outline: 2px solid var(--crimson); outline-offset: 2px; }
+
+  @media (max-width: 640px) {
+    .gallery { height: 78vh; }
+    .wall { width: 240%; gap: 10px; }
+    .wall :global(.track) { gap: 10px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .wall :global(.track) { animation: none; }
+    .wall { transition: none; }
+  }
+</style>

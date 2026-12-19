@@ -1,12 +1,9 @@
 ---
-import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import Nav from '../components/Nav.astro';
-import Cover from '../components/Cover.astro';
+import Gallery from '../components/Gallery.astro';
 import SplineScene from '../components/SplineScene.jsx';
 
-const projects = (await getCollection('work', (p) => p.data.featured && !p.data.hidden)).sort((a, b) => a.data.order - b.data.order);
-const pad = (n: number) => String(n).padStart(2, '0');
 
 const services = [
   { n: 'S/01', title: 'Product & UX design', text: 'Web and mobile interfaces, user flows and prototypes, built on design systems with tokens that hand off cleanly to code.' },
@@ -75,24 +72,13 @@ const schema = [
     <section class="work" id="work">
       <div class="section-head reveal">
         <div>
-          <span class="kicker">01 — Selected work</span>
-          <h2>Recent projects<span class="red">.</span></h2>
+          <span class="kicker">01 — Gallery</span>
+          <h2>Selected work<span class="red">.</span></h2>
         </div>
         <a class="link" href="/work/">All projects</a>
       </div>
-      {projects.map((p, i) => (
-        <a class:list={['row', 'reveal', { flip: i % 2 === 1 }]} href={`/work/${p.id}/`}>
-          <div class="row-cover" data-parallax="0.06"><Cover {...p.data.cover} /></div>
-          <div class="row-info">
-            <span class="code">P/{pad(i + 1)}</span>
-            <h3>{p.data.title}</h3>
-            <p>{p.data.summary}</p>
-            <div class="tags">{p.data.tags.map((t) => <span class="tag">{t}</span>)}</div>
-            <span class="more">Read case study <span class="red">→</span></span>
-          </div>
-        </a>
-      ))}
     </section>
+    <Gallery />
 
     <section class="approach reveal">
       <img src="/images/kanji.webp" alt="" loading="lazy" data-parallax="0.22" />
@@ -226,7 +212,7 @@ const schema = [
   .mono { font-family: var(--font-mono); font-size: 15px; }
 
   /* ---------- Work ---------- */
-  .work { padding: 140px var(--gutter) 60px; display: flex; flex-direction: column; gap: 72px; }
+  .work { padding: 140px var(--gutter) 0; }
   .row { display: grid; grid-template-columns: 7fr 4fr; column-gap: 10.5%; align-items: center; }
   .row.flip { grid-template-columns: 4fr 7fr; }
   .row.flip .row-cover { order: 2; }
@@ -320,7 +306,7 @@ const schema = [
     .hero-foot { order: 4; }
     .disc p { font-size: 11px; letter-spacing: 0.12em; }
     .hero-text { font-size: 17px; }
-    .work { padding-top: 80px; gap: 56px; }
+    .work { padding-top: 80px; }
     .row, .row.flip { grid-template-columns: 1fr; row-gap: 24px; }
     .row.flip .row-cover { order: 0; }
     .approach, .contact { padding-block: 90px; }
