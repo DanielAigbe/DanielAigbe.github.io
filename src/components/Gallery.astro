@@ -19,7 +19,23 @@ const items = gallery
 
 <div class="lb" data-lb role="dialog" aria-modal="true" aria-label="Enlarged work" hidden>
   <button class="lb-x" data-lb-close aria-label="Close">✕</button>
-  <div class="lb-media" data-lb-media></div>
+  <div class="lb-media">
+    <!-- The enlarged piece sits inside a torii gate, like the one in the logo -->
+    <div class="gate" data-gate>
+      <svg class="g-top" viewBox="0 0 1000 140" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="g-red" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a3212b" /><stop offset="1" stop-color="#5e1016" /></linearGradient>
+        </defs>
+        <path class="g-kasagi" d="M0 0 Q500 48 1000 0 L984 34 Q500 72 16 34 Z" fill="#1a0b0c" />
+        <path d="M30 33 Q500 71 970 33 L962 58 Q500 92 38 58 Z" fill="url(#g-red)" />
+        <rect x="46" y="96" width="908" height="20" rx="2" fill="url(#g-red)" />
+      </svg>
+      <span class="g-plaque" aria-hidden="true">UI</span>
+      <i class="g-pillar l" aria-hidden="true"></i>
+      <i class="g-pillar r" aria-hidden="true"></i>
+      <div class="g-in" data-lb-media></div>
+    </div>
+  </div>
   <div class="lb-bar">
     <h3 data-lb-title></h3>
     <span class="lb-kind" data-lb-kind></span>
@@ -52,8 +68,8 @@ const items = gallery
       return still;
     };
     const media = (it: Item, big = false) => it.kind === 'clip'
-      ? `<video muted loop playsinline ${big ? 'autoplay preload="auto"' : 'preload="none"'} poster="${it.src}-poster.jpg"><source src="${it.src}.webm" type="video/webm"><source src="${it.src}.mp4" type="video/mp4"></video>`
-      : `<img src="${it.src}" alt="${esc(it.title)}, ${KIND[it.kind].toLowerCase()}" ${big ? '' : 'loading="lazy" decoding="async"'} draggable="false">`;
+      ? `<video muted loop playsinline ${big ? `autoplay preload="auto" width="${it.w}" height="${it.h}"` : 'preload="none"'} poster="${it.src}-poster.jpg"><source src="${it.src}.webm" type="video/webm"><source src="${it.src}.mp4" type="video/mp4"></video>`
+      : `<img src="${it.src}" alt="${esc(it.title)}, ${KIND[it.kind].toLowerCase()}" ${big ? `width="${it.w}" height="${it.h}"` : 'loading="lazy" decoding="async"'} draggable="false">`;
     const tile = (it: Item) => `<button class="tile" data-i="${items.indexOf(it)}" style="aspect-ratio:${it.w}/${it.h}" aria-label="${esc(it.title)}: ${KIND[it.kind]}">${media(it)}<span class="cap">${esc(it.title)}</span>${it.kind === 'clip' ? '<span class="tag">3D</span>' : ''}</button>`;
 
     const build = () => {
@@ -103,15 +119,24 @@ const items = gallery
       const it = items[cur];
       opener ||= document.activeElement as HTMLElement;
       lbMedia.innerHTML = media(it, true);
+      // Size the piece now (not when it loads) so the gate is built at the right width.
+      lb.hidden = false;
+      const top = lb.querySelector<HTMLElement>('.g-top')!.getBoundingClientRect().height;
+      const bar = lb.querySelector<HTMLElement>('.lb-bar')!.getBoundingClientRect().height;
+      const maxW = innerWidth <= 640 ? innerWidth - 80 : innerWidth * 0.74;
+      const maxH = innerHeight - 48 - 16 - bar - 30 - top * 0.82;
+      const el = lbMedia.firstElementChild as HTMLElement;
+      el.style.width = Math.max(120, Math.min(maxW, (maxH * it.w) / it.h)) + 'px';
       lb.querySelector('[data-lb-title]')!.textContent = it.title;
       lb.querySelector('[data-lb-kind]')!.textContent = KIND[it.kind];
       (lb.querySelector('[data-lb-link]') as HTMLAnchorElement).href = `/work/${it.project}/`;
+      if (!lb.classList.contains('on')) { lb.classList.add('on'); lb.classList.remove('rise'); void lb.offsetWidth; lb.classList.add('rise'); setTimeout(() => lb.classList.remove('rise'), 1300); }
       lb.hidden = false;
       document.documentElement.style.overflow = 'hidden';
       lb.querySelector<HTMLElement>('[data-lb-close]')!.focus();
     };
     const close = () => {
-      lb.hidden = true; lbMedia.innerHTML = '';
+      lb.hidden = true; lb.classList.remove('on'); lbMedia.innerHTML = '';
       document.documentElement.style.overflow = '';
       opener?.focus({ preventScroll: true }); opener = null;
     };
@@ -119,7 +144,7 @@ const items = gallery
     lb.querySelector('[data-lb-close]')!.addEventListener('click', close);
     lb.querySelector('[data-lb-prev]')!.addEventListener('click', () => open(cur - 1));
     lb.querySelector('[data-lb-next]')!.addEventListener('click', () => open(cur + 1));
-    lb.addEventListener('click', (e) => { if (e.target === lb || e.target === lbMedia) close(); });
+    lb.addEventListener('click', (e) => { const t = e.target as HTMLElement; if (t === lb || t.classList.contains('lb-media')) close(); });
     addEventListener('keydown', (e) => {
       if (lb.hidden) return;
       if (e.key === 'Escape') close();
@@ -197,12 +222,55 @@ const items = gallery
   .nojs { position: relative; z-index: 1; padding: 40px var(--gutter); }
 
   /* Lightbox */
-  .lb { position: fixed; inset: 0; z-index: 1000; background: rgba(5, 5, 5, 0.95); display: grid; grid-template-rows: 1fr auto; gap: 16px; padding: 24px; animation: lb-in 0.25s; }
+  .lb { position: fixed; inset: 0; z-index: 1000; background: #060505; display: grid; grid-template-rows: 1fr auto; gap: 16px; padding: 24px; animation: lb-in 0.25s; }
   .lb[hidden] { display: none; }
   @keyframes lb-in { from { opacity: 0; } }
-  .lb-media { display: grid; place-items: center; min-height: 0; }
-  .lb-media :global(img), .lb-media :global(video) { max-width: 100%; max-height: calc(100vh - 150px); border-radius: 8px; object-fit: contain; animation: lb-pop 0.35s cubic-bezier(0.2, 0.7, 0.2, 1); }
-  @keyframes lb-pop { from { opacity: 0; transform: scale(0.95); } }
+  .lb-media { display: grid; place-items: center; min-height: 0; background: radial-gradient(closest-side, rgba(200, 16, 46, 0.18), transparent); }
+
+  /* Torii gate frame. --gh is the height of the top beams; the piece sits just under the crossbar. */
+  .gate { --gh: clamp(78px, 13vh, 136px); --pw: clamp(14px, 1.8vw, 26px); position: relative; padding: calc(var(--gh) * 0.82) calc(var(--pw) + clamp(10px, 1.4vw, 20px)) 0; max-width: 100%; }
+  .g-top { position: absolute; top: 0; left: -9%; width: 118%; height: var(--gh); overflow: visible; filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.6)); }
+  .g-plaque {
+    position: absolute; left: 50%; top: calc(var(--gh) * 0.36); height: calc(var(--gh) * 0.36); padding: 0 0.5em;
+    transform: translateX(-50%); display: grid; place-items: center;
+    background: #1a0b0c; border: 2px solid #a3212b; color: var(--washi);
+    font-family: var(--font-display); font-weight: 700; font-size: calc(var(--gh) * 0.17); letter-spacing: 0.04em;
+  }
+  .g-pillar {
+    position: absolute; top: calc(var(--gh) * 0.3); bottom: -18px; width: var(--pw);
+    background: linear-gradient(90deg, #5e1016, #a3212b 45%, #6d121a);
+    box-shadow: 0 0 30px rgba(0, 0, 0, 0.5);
+  }
+  .g-pillar.l { left: 0; }
+  .g-pillar.r { right: 0; }
+  .g-pillar::after { content: ''; position: absolute; left: -3px; right: -3px; bottom: 0; height: 18px; background: #1a0b0c; }
+  .g-in { position: relative; }
+  .g-in :global(img), .g-in :global(video) {
+    display: block; width: auto; height: auto; max-width: min(100%, 74vw);
+    max-height: calc(100vh - 210px - var(--gh) * 0.82); max-height: calc(100dvh - 210px - var(--gh) * 0.82);
+    border-radius: 4px; object-fit: contain; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+    animation: lb-pop 0.4s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  @keyframes lb-pop { from { opacity: 0; transform: scale(0.96); } }
+
+  /* Opening: pillars rise, the beams drop in, then the piece appears */
+  .lb.rise .g-pillar { animation: g-rise 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both; transform-origin: bottom; }
+  .lb.rise .g-top, .lb.rise .g-plaque { animation: g-drop 0.55s cubic-bezier(0.2, 0.8, 0.2, 1.1) 0.3s both; }
+  .lb.rise .g-plaque { animation-name: g-drop-c; }
+  .lb.rise .g-in :global(img), .lb.rise .g-in :global(video) { animation: lb-pop 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) 0.6s both; }
+  @keyframes g-rise { from { transform: scaleY(0); } }
+  @keyframes g-drop { from { opacity: 0; transform: translateY(-40px); } }
+  @keyframes g-drop-c { from { opacity: 0; transform: translate(-50%, -40px); } }
+  @media (max-width: 640px) {
+    .gate { --gh: 64px; --pw: 10px; padding-inline: 16px; }
+    .g-top { left: -6%; width: 112%; }
+    .g-in :global(img), .g-in :global(video) { max-width: 100%; }
+    .lb-bar h3 { flex: 1 0 60%; }
+    .lb-kind { flex: 1 0 100%; order: 1; margin-top: -10px; }
+    .lb-sp { display: none; }
+    .lb-bar .btn { order: 2; flex: 1; justify-content: center; }
+    .lb-bar button { order: 2; }
+  }
   .lb-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; width: 100%; max-width: 1240px; margin: 0 auto; }
   .lb-bar h3 { font-family: var(--font-display); font-weight: 700; font-size: clamp(18px, 2.4vw, 26px); }
   .lb-kind { color: var(--stone); font-size: 14px; }
@@ -217,6 +285,7 @@ const items = gallery
     .wall :global(.track) { gap: 10px; }
   }
   @media (prefers-reduced-motion: reduce) {
+    .lb.rise .g-pillar, .lb.rise .g-top, .lb.rise .g-plaque, .lb.rise .g-in :global(*) { animation: none; }
     .wall :global(.track) { animation: none; }
     .wall { transition: none; }
   }
