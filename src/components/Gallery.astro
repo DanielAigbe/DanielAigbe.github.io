@@ -13,7 +13,7 @@ const items = gallery
   .map((g) => ({ ...g, title: titles[g.project] }));
 ---
 <div class="gallery" data-gallery>
-  <div class="wall" data-wall></div>
+  <div class="stage"><div class="wall" data-wall></div></div>
   <noscript><p class="nojs">Turn on JavaScript to browse the gallery, or <a href="/work/">see all projects</a>.</p></noscript>
 </div>
 
@@ -60,13 +60,26 @@ const items = gallery
       const n = innerWidth < 640 ? 5 : innerWidth < 1100 ? 6 : 7;
       const cols: Item[][] = Array.from({ length: n }, () => []);
       mix().forEach((it, i) => cols[i % n].push(it));
-      // Each column holds its pieces twice so the drift loops without a seam.
-      wall.innerHTML = cols.map((c, i) => `<div class="col${i % 2 ? ' down' : ''}"><div class="track" style="--d:${90 + i * 7}s">${c.map((x) => tile(x)).join('').repeat(2)}</div></div>`).join('');
+      // Each column holds its pieces three times so the drift loops without a seam.
+      wall.innerHTML = cols.map((c, i) => `<div class="col${i % 2 ? ' down' : ''}"><div class="track" style="--d:${90 + i * 7}s">${c.map((x) => tile(x)).join('').repeat(3)}</div></div>`).join('');
       // Only play clips while they're on screen.
       const io = new IntersectionObserver((es) => es.forEach((e) => { const v = e.target as HTMLVideoElement; e.isIntersecting ? v.play().catch(() => {}) : v.pause(); }), { rootMargin: '200px' });
       wall.querySelectorAll('video').forEach((v) => io.observe(v));
     };
     build();
+
+    // Desktop: the wall stays pinned while the section scrolls past, and scrolling slides it along.
+    const long = matchMedia('(min-width: 1000px)');
+    let ticking = false;
+    const onScroll = () => {
+      ticking = false;
+      if (!long.matches) { wall.style.setProperty('--p', '0'); return; }
+      const r = root.getBoundingClientRect();
+      const p = Math.min(1, Math.max(0, -r.top / Math.max(1, r.height - innerHeight)));
+      wall.style.setProperty('--p', p.toFixed(4));
+    };
+    addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }, { passive: true });
+    onScroll();
 
     // Tilt with the mouse (desktop only).
     let rx = 0, rz = 0;
@@ -120,21 +133,26 @@ const items = gallery
 </script>
 
 <style>
-  .gallery {
+  .gallery { position: relative; }
+  .stage {
     position: relative;
     height: clamp(560px, 92vh, 1000px);
     overflow: hidden;
     perspective: 1600px;
-  }
-  /* Soft fade at the edges so the wall melts into the page (a mask, so the red glows behind still show) */
-  .gallery {
-    -webkit-mask: linear-gradient(transparent, #000 16%, #000 84%, transparent), linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+    /* Soft fade at the edges so the wall melts into the page (a mask, so the red glows behind still show) */
+    -webkit-mask: linear-gradient(transparent, #000 14%, #000 86%, transparent), linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
     -webkit-mask-composite: source-in;
-    mask: linear-gradient(transparent, #000 16%, #000 84%, transparent), linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+    mask: linear-gradient(transparent, #000 14%, #000 86%, transparent), linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
     mask-composite: intersect;
+  }
+  /* Desktop: a long section; the wall stays pinned and slides as you scroll (--p goes 0 to 1) */
+  @media (min-width: 1000px) {
+    .gallery { height: 260vh; }
+    .stage { position: sticky; top: 0; height: 100vh; }
   }
   .wall {
     --tilt: rotateX(0deg) rotateZ(0deg);
+    --p: 0;
     position: absolute;
     left: 50%;
     top: 50%;
@@ -142,7 +160,7 @@ const items = gallery
     height: 230%;
     display: flex;
     gap: 18px;
-    transform: translate(-50%, -42%) rotateX(48deg) rotateZ(-28deg) var(--tilt);
+    transform: translate(-50%, -42%) rotateX(48deg) rotateZ(-28deg) var(--tilt) translateY(calc(var(--p) * -1800px));
     transform-style: preserve-3d;
     transition: transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1);
   }
@@ -150,8 +168,8 @@ const items = gallery
   .wall :global(.track) { display: flex; flex-direction: column; gap: 18px; animation: g-up var(--d) linear infinite; will-change: transform; }
   .wall :global(.col.down .track) { animation-name: g-down; }
   .gallery:hover .wall :global(.track) { animation-play-state: paused; }
-  @keyframes g-up { to { transform: translateY(calc(-50% - 9px)); } }
-  @keyframes g-down { from { transform: translateY(calc(-50% - 9px)); } to { transform: none; } }
+  @keyframes g-up { to { transform: translateY(calc(-100% / 3 - 6px)); } }
+  @keyframes g-down { from { transform: translateY(calc(-100% / 3 - 6px)); } to { transform: none; } }
 
   .wall :global(.tile) {
     position: relative;
@@ -194,7 +212,7 @@ const items = gallery
   .lb :focus-visible { outline: 2px solid var(--crimson); outline-offset: 2px; }
 
   @media (max-width: 640px) {
-    .gallery { height: 78vh; }
+    .stage { height: 78vh; }
     .wall { width: 240%; gap: 10px; }
     .wall :global(.track) { gap: 10px; }
   }
